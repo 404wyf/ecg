@@ -1074,10 +1074,13 @@ class EcgTransformer(nn.Module):
     def forward(self, x: torch.Tensor, output_last_transformer_layer=False):
         x = self.conv1(x)  # shape = [*, width, grid]
         x = x.permute(0, 2, 1)  # shape = [*, grid, width]
+        cur_patch_nums = x.shape[1]
+        if cur_patch_nums > self.patch_nums:
+            raise ValueError(f"Input ECG length exceeds configured maximum token count ({cur_patch_nums} > {self.patch_nums}).")
         # class embeddings and positional embeddings
         x = torch.cat([_expand_token(self.class_embedding, x.shape[0]).to(x.dtype), x], dim=1)
         # shape = [*, grid + 1, width]
-        x = x + self.positional_embedding.to(x.dtype)
+        x = x + self.positional_embedding[:cur_patch_nums + 1].to(x.dtype)
         x = self.patch_dropout(x)
         x = self.ln_pre(x)
         x = self.transformer(x)
@@ -1284,7 +1287,10 @@ class EcgMambaHybridTransformer(nn.Module):
     def forward(self, x: torch.Tensor, output_last_transformer_layer=False):
         x = self.stem(x)
         x = x.permute(0, 2, 1)
-        x = x + self.pre_positional_embedding.to(x.dtype)
+        cur_seq_len = x.shape[1]
+        if cur_seq_len > self.seq_length:
+            raise ValueError(f"Input ECG length exceeds configured maximum sequence length ({cur_seq_len} > {self.seq_length}).")
+        x = x + self.pre_positional_embedding[:cur_seq_len].to(x.dtype)
         x = self.patch_dropout(x)
         x = self.ln_pre(x)
 
@@ -1294,9 +1300,12 @@ class EcgMambaHybridTransformer(nn.Module):
         x = x.permute(0, 2, 1)
         x = self.downsample(x)
         x = x.permute(0, 2, 1)
+        cur_patch_nums = x.shape[1]
+        if cur_patch_nums > self.patch_nums:
+            raise ValueError(f"Downsampled token count exceeds configured maximum ({cur_patch_nums} > {self.patch_nums}).")
 
         x = torch.cat([_expand_token(self.class_embedding, x.shape[0]).to(x.dtype), x], dim=1)
-        x = x + self.post_positional_embedding.to(x.dtype)
+        x = x + self.post_positional_embedding[:cur_patch_nums + 1].to(x.dtype)
         x = self.transformer(x)
 
         if output_last_transformer_layer:

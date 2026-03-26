@@ -45,6 +45,8 @@ def _build_data_args(cli_args, batch_size: int) -> SimpleNamespace:
         world_size=1,
         horovod=False,
         wfep=cli_args.wfep,
+        variable_ecg_length=cli_args.variable_ecg_length,
+        force_ecg_size=int(cli_args.sampling_rate * cli_args.duration),
     )
 
 
@@ -192,6 +194,7 @@ def parse_args():
     parser.add_argument("--wfep", action="store_true", default=False)
     parser.add_argument("--sampling-rate", type=int, default=500)
     parser.add_argument("--duration", type=int, default=10)
+    parser.add_argument("--variable-ecg-length", action="store_true", default=False)
 
     parser.add_argument("--baseline-model", type=str, default="coca_1dvit_baseline")
     parser.add_argument("--candidate-model", type=str, default="coca_ViT-B-32")

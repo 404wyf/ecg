@@ -90,6 +90,12 @@ def parse_args(args):
         help="ECG lead number.",
     )
     parser.add_argument(
+        "--variable-ecg-length",
+        default=False,
+        action="store_true",
+        help="Enable variable-length ECG loading with dynamic batch padding.",
+    )
+    parser.add_argument(
         "--logs",
         type=str,
         default="./logs/",

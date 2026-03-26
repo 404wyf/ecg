@@ -338,6 +338,36 @@ def load_mimic_iv_ecg(path, wfep=True):
 
 
 def make_dataloader(args, dataset, is_train, dist_sampler=True, drop_last=None):
+    collate_fn = None
+    if getattr(args, 'variable_ecg_length', False) and isinstance(dataset, ECGTextDataset):
+        target_seq_len = None
+        if getattr(args, 'force_ecg_size', None) is not None:
+            fs = args.force_ecg_size
+            if isinstance(fs, (tuple, list)):
+                target_seq_len = int(fs[-1])
+            else:
+                target_seq_len = int(fs)
+        elif getattr(args, 'sampling_rate', None) is not None and getattr(args, 'duration', None) is not None:
+            target_seq_len = int(args.sampling_rate * args.duration)
+
+        def _dynamic_ecg_text_collate(batch):
+            ecgs, texts = zip(*batch)
+            max_len = max(x.shape[-1] for x in ecgs)
+            if target_seq_len is not None:
+                max_len = min(max_len, target_seq_len)
+
+            batch_size = len(ecgs)
+            channels = ecgs[0].shape[0]
+            ecg_tensor = torch.zeros((batch_size, channels, max_len), dtype=ecgs[0].dtype)
+            for i, x in enumerate(ecgs):
+                copy_len = min(x.shape[-1], max_len)
+                ecg_tensor[i, :, :copy_len] = x[:, :copy_len]
+
+            text_tensor = torch.stack(texts, dim=0)
+            return ecg_tensor, text_tensor
+
+        collate_fn = _dynamic_ecg_text_collate
+
     num_samples = len(dataset)
     sampler = DistributedSampler(dataset) if args.distributed and dist_sampler else None
     shuffle = is_train and sampler is None
@@ -350,6 +380,7 @@ def make_dataloader(args, dataset, is_train, dist_sampler=True, drop_last=None):
         pin_memory=True,
         sampler=sampler,
         drop_last=drop_last,
+        collate_fn=collate_fn,
     )
     dataloader.num_samples = num_samples
     dataloader.num_batches = len(dataloader)
@@ -419,6 +450,12 @@ def get_all_ecg_text_dataset(args, preprocess_train, preprocess_test, epoch=0, t
 
 def get_data(args, preprocess_fns, epoch=0, tokenizer=None):
     preprocess_train, preprocess_val = preprocess_fns
+
+    if getattr(args, 'variable_ecg_length', False):
+        if hasattr(preprocess_train, 'transforms'):
+            preprocess_train.transforms = [t for t in preprocess_train.transforms if t.__class__.__name__ != 'Resize']
+        if hasattr(preprocess_val, 'transforms'):
+            preprocess_val.transforms = [t for t in preprocess_val.transforms if t.__class__.__name__ != 'Resize']
 
     data = get_all_ecg_text_dataset(args, preprocess_train, preprocess_val, epoch=epoch, tokenizer=tokenizer)
     if is_master(args):
