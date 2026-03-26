@@ -221,6 +221,10 @@ def main(args):
     #     model_kwargs['init_logit_scale'] = np.log(10)  # different from CLIP
     #     model_kwargs['init_logit_bias'] = -10
 
+    force_ecg_size = args.force_ecg_size
+    if force_ecg_size is None and args.sampling_rate is not None and args.duration is not None:
+        force_ecg_size = int(args.sampling_rate * args.duration)
+
     model, preprocess_train, preprocess_val = create_model_and_transforms(
         args.model,
         args.pretrained,
@@ -230,7 +234,7 @@ def main(args):
         force_quick_gelu=args.force_quick_gelu,
         force_custom_text=args.force_custom_text,
         force_patch_dropout=args.force_patch_dropout,
-        force_ecg_size=args.force_ecg_size,
+        force_ecg_size=force_ecg_size,
         aug_cfg=args.aug_cfg,
         output_dict=True,
         **model_kwargs,

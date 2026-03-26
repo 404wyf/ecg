@@ -34,8 +34,8 @@ def _build_data_args(cli_args, batch_size: int) -> SimpleNamespace:
         cpsc2018_path=None,
         champan_path=cli_args.champan_path,
         sph_path=cli_args.sph_path,
-        sampling_rate=500,
-        duration=10,
+        sampling_rate=cli_args.sampling_rate,
+        duration=cli_args.duration,
         lead_num=12,
         workers=cli_args.workers,
         batch_size=batch_size,
@@ -68,6 +68,7 @@ def _run_single(cli_args, model_name: str) -> RunResult:
         pretrained="",
         precision=effective_precision,
         device=device,
+        force_ecg_size=int(cli_args.sampling_rate * cli_args.duration),
         output_dict=True,
     )
     tokenizer = get_tokenizer(model_name)
@@ -189,6 +190,8 @@ def parse_args():
     parser.add_argument("--champan-path", type=str, default=None)
     parser.add_argument("--sph-path", type=str, default=None)
     parser.add_argument("--wfep", action="store_true", default=False)
+    parser.add_argument("--sampling-rate", type=int, default=500)
+    parser.add_argument("--duration", type=int, default=10)
 
     parser.add_argument("--baseline-model", type=str, default="coca_1dvit_baseline")
     parser.add_argument("--candidate-model", type=str, default="coca_ViT-B-32")

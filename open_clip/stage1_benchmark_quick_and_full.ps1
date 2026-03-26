@@ -1,7 +1,9 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$MimicPath,
-    [int]$BatchSize = 64
+  [int]$BatchSize = 64,
+  [int]$SamplingRate = 500,
+  [int]$DurationSec = 10
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,6 +14,8 @@ New-Item -ItemType Directory -Force -Path $resultDir | Out-Null
 Write-Host "[1/3] Running quick benchmark (sanity run)..."
 python -m training.stage1_retrieval_benchmark `
   --mimic-iv-ecg-path "$MimicPath" `
+  --sampling-rate $SamplingRate `
+  --duration $DurationSec `
   --epochs 1 `
   --batch-size $BatchSize `
   --workers 4 `
@@ -25,6 +29,8 @@ python -m training.stage1_retrieval_benchmark `
 Write-Host "[2/3] Running full benchmark..."
 python -m training.stage1_retrieval_benchmark `
   --mimic-iv-ecg-path "$MimicPath" `
+  --sampling-rate $SamplingRate `
+  --duration $DurationSec `
   --epochs 3 `
   --batch-size $BatchSize `
   --workers 4 `

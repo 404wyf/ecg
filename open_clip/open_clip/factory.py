@@ -238,8 +238,16 @@ def create_model(
             model_cfg["ecg_cfg"]["patch_dropout"] = force_patch_dropout
 
         if force_ecg_size is not None:
-            # override model config's image size
-            model_cfg["ecg_cfg"]["ecg_size"] = force_ecg_size
+            # Override model config's ECG sequence length.
+            # Accept either a scalar (seq_length) or a tuple/list like (num_channels, seq_length).
+            if isinstance(force_ecg_size, (tuple, list)):
+                if len(force_ecg_size) == 1:
+                    seq_length = int(force_ecg_size[0])
+                else:
+                    seq_length = int(force_ecg_size[1])
+            else:
+                seq_length = int(force_ecg_size)
+            model_cfg["ecg_cfg"]["seq_length"] = seq_length
 
         # cast_dtype set for fp16 and bf16 (manual mixed-precision), not set for 'amp' or 'pure' modes
         cast_dtype = get_cast_dtype(precision)

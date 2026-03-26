@@ -2,12 +2,14 @@
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "Usage: bash stage1_benchmark_quick_and_full.sh <mimic_iv_ecg_path> [batch_size]"
+  echo "Usage: bash stage1_benchmark_quick_and_full.sh <mimic_iv_ecg_path> [batch_size] [sampling_rate] [duration_sec]"
   exit 1
 fi
 
 MIMIC_PATH="$1"
 BATCH_SIZE="${2:-64}"
+SAMPLING_RATE="${3:-500}"
+DURATION_SEC="${4:-10}"
 
 RESULT_DIR="./logs/stage1_benchmark"
 mkdir -p "$RESULT_DIR"
@@ -15,6 +17,8 @@ mkdir -p "$RESULT_DIR"
 echo "[1/3] Running quick benchmark (sanity run)..."
 python -m training.stage1_retrieval_benchmark \
   --mimic-iv-ecg-path "$MIMIC_PATH" \
+  --sampling-rate "$SAMPLING_RATE" \
+  --duration "$DURATION_SEC" \
   --epochs 1 \
   --batch-size "$BATCH_SIZE" \
   --workers 4 \
@@ -28,6 +32,8 @@ python -m training.stage1_retrieval_benchmark \
 echo "[2/3] Running full benchmark..."
 python -m training.stage1_retrieval_benchmark \
   --mimic-iv-ecg-path "$MIMIC_PATH" \
+  --sampling-rate "$SAMPLING_RATE" \
+  --duration "$DURATION_SEC" \
   --epochs 3 \
   --batch-size "$BATCH_SIZE" \
   --workers 4 \
